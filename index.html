@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hüquq Xəbər Portalı</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@0.303.0/dist/umd/lucide.js"></script>
+    <style>
+        /* "Inter" fontunu və əsas stilləri tətbiq et */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        /* Xüsusi scrollbar (Qaranlıq mod üçün) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #718096;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+        
+        /* Modalın arxa fonu */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+    </style>
+    
+    <script>
+        // Tailwind Qaranlıq Mod konfiqurasiyası
+        tailwind.config = {
+            darkMode: 'class', // 'class' əsasında qaranlıq modu aktivləşdir
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen">
+
+    <!-- ===== MODALS (Giriş və Qeydiyyat) ===== -->
+    
+    <!-- Giriş Modalı -->
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm hidden">
+        <div class="bg-white dark:bg-gray-800 w-full max-w-md p-6 rounded-lg shadow-xl m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class_id="loginModalTitle" class="text-2xl font-bold text-gray-900 dark:text-white" data-lang-key="login">Giriş</h2>
+                <button onclick="toggleModal('loginModal', false)" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <!-- Giriş Forması -->
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2" data-lang-key="loginAs">Kim kimi daxil olursunuz?</label>
+                    <div class="flex gap-4">
+                        <label class="flex items-center">
+                            <input type="radio" name="loginRole" value="user" class="form-radio text-blue-600" checked>
+                            <span class="ml-2 data-lang-key="user">İstifadəçi</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="loginRole" value="admin" class="form-radio text-red-600">
+                            <span class="ml-2 data-lang-key="admin">Admin</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="loginEmail" class="block text-sm font-medium mb-2" data-lang-key="email">E-poçt</label>
+                    <input type="email" id="loginEmail" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="loginPassword" class="block text-sm font-medium mb-2" data-lang-key="password">Şifrə</label>
+                    <input type="password" id="loginPassword" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <p id="loginError" class="text-red-500 text-sm mb-4 hidden"></p>
+                
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors" data-lang-key="login">
+                    Daxil ol
+                </button>
+            </form>
+            
+            <p class="text-center text-sm mt-4" data-lang-key="noAccount">
+                Hesabınız yoxdur? 
+                <a href="#" onclick="toggleModal('loginModal', false); toggleModal('registerModal', true)" class="text-blue-500 hover:underline" data-lang-key="register">Qeydiyyat</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Qeydiyyat Modalı -->
+    <div id="registerModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm hidden">
+        <div class="bg-white dark:bg-gray-800 w-full max-w-md p-6 rounded-lg shadow-xl m-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white" data-lang-key="register">Qeydiyyat</h2>
+                <button onclick="toggleModal('registerModal', false)" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <!-- Qeydiyyat Forması -->
+            <form id="registerForm" onsubmit="handleRegister(event)">
+                <div class="mb-4">
+                    <label for="registerEmail" class="block text-sm font-medium mb-2" data-lang-key="email">E-poçt</label>
+                    <input type="email" id="registerEmail" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="registerPassword" class="block text-sm font-medium mb-2" data-lang-key="password">Şifrə</label>
+                    <input type="password" id="registerPassword" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+
+                <div class="mb-4">
+                    <label for="registerPasswordConfirm" class="block text-sm font-medium mb-2" data-lang-key="passwordConfirm">Şifrəni təsdiqlə</label>
+                    <input type="password" id="registerPasswordConfirm" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <p id="registerError" class="text-red-500 text-sm mb-4 hidden"></p>
+                
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors" data-lang-key="register">
+                    Qeydiyyatdan keç
+                </button>
+            </form>
+            
+            <p class="text-center text-sm mt-4" data-lang-key="haveAccount">
+                Artıq hesabınız var? 
+                <a href="#" onclick="toggleModal('registerModal', false); toggleModal('loginModal', true)" class="text-blue-500 hover:underline" data-lang-key="login">Giriş</a>
+            </p>
+        </div>
+    </div>
+    
+    
+    <!-- ===== HEADER ===== -->
+    <header class="bg-white dark:bg-gray-800 shadow-md sticky top-0 z-40">
+        <!-- Üst Header (Valyuta, Vaxt, Dil, Mod) -->
+        <div class="border-b dark:border-gray-700">
+            <div class="container mx-auto px-4 py-2 flex justify-between items-center text-sm">
+                <!-- Sol tərəf: Vaxt və Valyuta -->
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1">
+                        <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
+                        <span id="clock" class="text-gray-700 dark:text-gray-300"></span>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-2">
+                        <span class="font-medium">Valyuta:</span>
+                        <span>USD: 1.70 ₼</span>
+                        <span>EUR: 1.82 ₼</span>
+                    </div>
+                </div>
+                
+                <!-- Sağ tərəf: Dil, Mod, Giriş -->
+                <div class="flex items-center gap-3">
+                    <!-- Dil seçimi -->
+                    <div class="relative">
+                        <select id="languageSelector" class="bg-transparent text-gray-700 dark:text-gray-300 text-sm focus:outline-none appearance-none cursor-pointer pr-5">
+                            <option value="az">AZ</option>
+                            <option value="en">EN</option>
+                            <option value="ru">RU</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                    
+                    <!-- Qaranlıq Mod -->
+                    <button id="darkModeToggle" class="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400">
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    </button>
+                    
+                    <!-- Giriş / İstifadəçi -->
+                    <div id="authContainer">
+                        <button onclick="toggleModal('loginModal', true)" class="bg-blue-600 text-white px-3 py-1 rounded-md text-sm hover:bg-blue-700" data-lang-key="login">Giriş</button>
+                        <button onclick="toggleModal('registerModal', true)" class="hidden sm:inline-block bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 px-3 py-1 rounded-md text-sm hover:bg-gray-300 dark:hover:bg-gray-600" data-lang-key="register">Qeydiyyat</button>
+                    </div>
+                    <div id="userContainer" class="hidden items-center gap-2">
+                        <span id="userEmail" class="text-sm font-medium"></span>
+                        <button onclick="handleLogout()" class="bg-red-600 text-white px-3 py-1 rounded-md text-sm hover:bg-red-700" data-lang-key="logout">Çıxış</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Əsas Header (Loqo və Naviqasiya) -->
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <!-- Loqo -->
+            <a href="#" onclick="navigateTo('home', { category: 'all' })" class="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
+                <i data-lucide="scale" class="w-8 h-8 text-blue-600"></i>
+                <span>HüquqInfo.az</span>
+            </a>
+            
+            <!-- Naviqasiya (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-5">
+                <a href="#" onclick="navigateTo('home', { category: 'all' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="all" data-lang-key="home">Ana Səhifə</a>
+                <a href="#" onclick="navigateTo('home', { category: 'law' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="law" data-lang-key="cat_law">Hüquq</a>
+                <a href="#" onclick="navigateTo('home', { category: 'politics' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="politics" data-lang-key="cat_politics">Siyasət</a>
+                <a href="#" onclick="navigateTo('home', { category: 'economy' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="economy" data-lang-key="cat_economy">İqtisadiyyat</a>
+                <a href="#" onclick="navigateTo('home', { category: 'society' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="society" data-lang-key="cat_society">Cəmiyyət</a>
+                <a href="#" onclick="navigateTo('home', { category: 'world' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="world" data-lang-key="cat_world">Dünya</a>
+                <a href="#" onclick="navigateTo('about')" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="about" data-category="all" data-lang-key="about">Haqqında</a>
+                <a href="#" onclick="navigateTo('contact')" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="contact" data-category="all" data-lang-key="contact">Əlaqə</a>
+                <a href="#" onclick="navigateTo('admin')" id="adminNavlink" class="nav-link text-red-500 dark:text-red-400 hover:text-red-600 hidden" data-page="admin" data-category="all" data-lang-key="adminPanel">Admin Panel</a>
+            </nav>
+            
+            <!-- Mobil Menu Tətikləyicisi -->
+            <button id="mobileMenuButton" class="lg:hidden text-gray-700 dark:text-gray-300">
+                <i data-lucide="menu" class="w-7 h-7"></i>
+            </button>
+        </div>
+        
+        <!-- Mobil Menu -->
+        <div id="mobileMenu" class="lg:hidden hidden bg-white dark:bg-gray-800 border-t dark:border-gray-700">
+            <nav class="flex flex-col p-4 gap-4">
+                <a href="#" onclick="navigateTo('home', { category: 'all' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="all" data-lang-key="home">Ana Səhifə</a>
+                <a href="#" onclick="navigateTo('home', { category: 'law' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="law" data-lang-key="cat_law">Hüquq</a>
+                <a href="#" onclick="navigateTo('home', { category: 'politics' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="politics" data-lang-key="cat_politics">Siyasət</a>
+                <a href="#" onclick="navigateTo('home', { category: 'economy' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="economy" data-lang-key="cat_economy">İqtisadiyyat</a>
+                <a href="#" onclick="navigateTo('home', { category: 'society' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="society" data-lang-key="cat_society">Cəmiyyət</a>
+                <a href="#" onclick="navigateTo('home', { category: 'world' })" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="home" data-category="world" data-lang-key="cat_world">Dünya</a>
+                <a href="#" onclick="navigateTo('about')" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="about" data-category="all" data-lang-key="about">Haqqında</a>
+                <a href="#" onclick="navigateTo('contact')" class="nav-link text-gray-700 dark:text-gray-300 hover:text-blue-600" data-page="contact" data-category="all" data-lang-key="contact">Əlaqə</a>
+                <a href="#" onclick="navigateTo('admin')" id="adminMobileNavlink" class="nav-link text-red-500 dark:text-red-400 hover:text-red-600 hidden" data-page="admin" data-category="all" data-lang-key="adminPanel">Admin Panel</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===== ƏSAS MƏZMUN ===== -->
+    <main id="app-container" class="container mx-auto p-4 min-h-[calc(100vh-250px)]">
+        <!-- Səhifə məzmunu bura yüklənəcək -->
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="bg-gray-800 text-gray-300 dark:bg-gray-900 mt-10">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Loqo və Sosial Media -->
+                <div>
+                    <a href="#" onclick="navigateTo('home', { category: 'all' })" class="flex items-center gap-2 text-2xl font-bold text-white mb-4">
+                        <i data-lucide="scale" class="w-8 h-8 text-blue-400"></i>
+                        <span>HüquqInfo.az</span>
+                    </a>
+                    <p class="text-sm text-gray-400 mb-4" data-lang-key="footerDesc">
+                        Azərbaycanın hüquq və qanunvericilik sahəsində ixtisaslaşmış xəbər portalı.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="https://www.tiktok.com/@valehrufullayev" target="_blank" class="text-gray-400 hover:text-white"><i data-lucide="smartphone" class="w-6 h-6"></i></a> <!-- TikTok iconu Lucide-da yoxdur -->
+                        <a href="https://x.com/valeh41496" target="_blank" class="text-gray-400 hover:text-white"><i data-lucide="twitter" class="w-6 h-6"></i></a>
+                        <a href="https://www.instagram.com/pressparkaz/" target="_blank" class="text-gray-400 hover:text-white"><i data-lucide="instagram" class="w-6 h-6"></i></a>
+                        <a href="https://www.facebook.com/index.php/?lang=hu" target="_blank" class="text-gray-400 hover:text-white"><i data-lucide="facebook" class="w-6 h-6"></i></a>
+                    </div>
+                </div>
+                
+                <!-- Səhifələr -->
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-4" data-lang-key="pages">Səhifələr</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" onclick="navigateTo('home', { category: 'all' })" class="hover:underline" data-lang-key="home">Ana Səhifə</a></li>
+                        <li><a href="#" onclick="navigateTo('home', { category: 'law' })" class="hover:underline" data-lang-key="cat_law">Hüquq</a></li>
+                        <li><a href="#" onclick="navigateTo('home', { category: 'politics' })" class="hover:underline" data-lang-key="cat_politics">Siyasət</a></li>
+                        <li><a href="#" onclick="navigateTo('about')" class="hover:underline" data-lang-key="about">Haqqında</a></li>
+                        <li><a href="#" onclick="navigateTo('contact')" class="hover:underline" data-lang-key="contact">Əlaqə</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Əlaqə Məlumatı -->
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-4" data-lang-key="contact">Əlaqə</h3>
+                    <ul class="space-y-2 text-sm">
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="map-pin" class="w-5 h-5 flex-shrink-0 mt-1"></i>
+                            <span data-lang-key="address">Azərbaycan, Bakı, Səbail rayon, küçə İstiqlal 23</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="phone" class="w-5 h-5"></i>
+                            <span>+994 050 264 89 88</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i data-lucide="mail" class="w-5 h-5"></i>
+                            <span>huquqinfoaz@yandex.com</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-6 text-center text-sm text-gray-400">
+                &copy; <span id="currentYear"></span> HüquqInfo.az. Bütün hüquqlar qorunur.
+            </div>
+        </div>
+    </footer>
+    
+    <!-- ===== SƏHİFƏ ŞABLONLARI (JavaScript tərəfindən istifadə olunur) ===== -->
+    
+    <!-- Ana Səhifə Şablonu -->
+    <template id="template-home">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Əsas Məzmun (Xəbərlər) -->
+            <div class="main-content-area lg:col-span-2 space-y-6">
+                
+                <!-- Kateqoriya bölməsi -->
+                <div class="category-section" data-category="law">
+                    <h2 class="text-2xl font-bold mb-4 border-l-4 border-blue-600 pl-3" data-lang-key="cat_law">Hüquq</h2>
+                    <div id="news-container-law" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Xəbərlər bura əlavə olunacaq -->
+                    </div>
+                    <p id="no-news-law" class="text-gray-500 dark:text-gray-400" data-lang-key="noNews"></p>
+                </div>
+
+                <!-- Kateqoriya bölməsi -->
+                <div class="category-section" data-category="politics">
+                    <h2 class="text-2xl font-bold mb-4 border-l-4 border-blue-600 pl-3" data-lang-key="cat_politics">Siyasət</h2>
+                    <div id="news-container-politics" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Xəbərlər bura əlavə olunacaq -->
+                    </div>
+                    <p id="no-news-politics" class="text-gray-500 dark:text-gray-400" data-lang-key="noNews"></p>
+                </div>
+                
+                <!-- Kateqoriya bölməsi -->
+                <div class="category-section" data-category="economy">
+                    <h2 class="text-2xl font-bold mb-4 border-l-4 border-blue-600 pl-3" data-lang-key="cat_economy">İqtisadiyyat</h2>
+                    <div id="news-container-economy" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <p id="no-news-economy" class="text-gray-500 dark:text-gray-400" data-lang-key="noNews"></p>
+                </div>
+                
+                <!-- Kateqoriya bölməsi -->
+                <div class="category-section" data-category="society">
+                    <h2 class="text-2xl font-bold mb-4 border-l-4 border-blue-600 pl-3" data-lang-key="cat_society">Cəmiyyət</h2>
+                    <div id="news-container-society" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <p id="no-news-society" class="text-gray-500 dark:text-gray-400" data-lang-key="noNews"></p>
+                </div>
+
+                <!-- Kateqoriya bölməsi -->
+                <div class="category-section" data-category="world">
+                    <h2 class="text-2xl font-bold mb-4 border-l-4 border-blue-600 pl-3" data-lang-key="cat_world">Dünya</h2>
+                    <div id="news-container-world" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <p id="no-news-world" class="text-gray-500 dark:text-gray-400" data-lang-key="noNews"></p>
+                </div>
+
+            </div>
+            
+            <!-- Yan Panel (Reklamlar) -->
+            <aside class="lg:col-span-1 space-y-6">
+                <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                    <h3 class="text-xl font-semibold mb-4 border-b pb-2" data-lang-key="ads">Reklam</h3>
+                    <div id="ads-container" class="space-y-4">
+                        <!-- Reklamlar bura əlavə olunacaq -->
+                    </div>
+                    <p id="no-ads" class="text-gray-500 dark:text-gray-400" data-lang-key="noAds"></p>
+                </div>
+            </aside>
+        </div>
+    </template>
+
+    <!-- Haqqında Səhifə Şablonu -->
+    <template id="template-about">
+        <h1 class="text-3xl font-bold mb-6" data-lang-key="about">Haqqında</h1>
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow prose dark:prose-invert max-w-none">
+            <p data-lang-key="about_p1">
+                "HüquqInfo.az" – Azərbaycanın hüquq mühitində baş verən ən son yenilikləri, qanunvericilikdəki dəyişiklikləri və məhkəmə-hüquq islahatlarını peşəkar və qərəzsiz şəkildə ictimaiyyətə çatdırmaq məqsədi daşıyan müstəqil informasiya resursudur.
+            </p>
+            <p data-lang-key="about_p2">
+                Missiyamız hüquqi maarifləndirməni artırmaq, vətəndaşların hüquqi biliklərini dərinləşdirmək və cəmiyyətdə qanunun aliliyinin təmin olunmasına öz töhfəmizi verməkdir. Portalımız həm peşəkar hüquqşünaslar, həm də hüquqla maraqlanan geniş oxucu kütləsi üçün etibarlı məlumat mənbəyidir.
+            </p>
+            <p data-lang-key="about_p3">
+                Redaksiya heyətimiz qanunvericilik, siyasət, iqtisadiyyat və cəmiyyət həyatının digər sahələrində baş verən hadisələri hüquqi prizmadan təhlil edir. Biz eksklüziv müsahibələr, analitik məqalələr və ekspert rəyləri ilə oxucularımıza hadisələrin dərin təfərrüatlarını təqdim edirik.
+            </p>
+            <p data-lang-key="about_p4">
+                Redaksiyamızın əsas prinsipi dəqiqlik, obyektivlik və qərəzsizlikdir. Baş redaktor Valeh Rüfullayevin rəhbərliyi altında komandamız Azərbaycanın informasiya məkanında etibarlı söz sahibi olmağa çalışır.
+            </p>
+        </div>
+    </template>
+
+    <!-- Əlaqə Səhifə Şablonu -->
+    <template id="template-contact">
+        <h1 class="text-3xl font-bold mb-6" data-lang-key="contact">Əlaqə</h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Əlaqə Məlumatları -->
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+                <h2 class="text-2xl font-semibold mb-4" data-lang-key="contactInfo">Əlaqə Məlumatları</h2>
+                <ul class="space-y-4 text-gray-700 dark:text-gray-300">
+                    <li>
+                        <strong class="block" data-lang-key="editor">Baş redaktor:</strong>
+                        <span>Valeh Rüfullayev</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i data-lucide="phone" class="w-5 h-5 text-blue-500"></i>
+                        <span>+994 050 264 89 88</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i data-lucide="mail" class="w-5 h-5 text-blue-500"></i>
+                        <span>huquqinfoaz@yandex.com</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-blue-500 mt-1"></i>
+                        <span data-lang-key="address">Azərbaycan, Bakı, Səbail rayon, küçə İstiqlal 23</span>
+                    </li>
+                </ul>
+                
+                <h3 class="text-xl font-semibold mt-6 mb-3" data-lang-key="socialMedia">Bizi izləyin</h3>
+                <div class="flex gap-4">
+                    <a href="https://www.tiktok.com/@valehrufullayev" target="_blank" class="text-gray-500 hover:text-blue-500"><i data-lucide="smartphone" class="w-7 h-7"></i></a>
+                    <a href="https://x.com/valeh41496" target="_blank" class="text-gray-500 hover:text-blue-500"><i data-lucide="twitter" class="w-7 h-7"></i></a>
+                    <a href="https://www.instagram.com/pressparkaz/" target="_blank" class="text-gray-500 hover:text-blue-500"><i data-lucide="instagram" class="w-7 h-7"></i></a>
+                    <a href="https://www.facebook.com/index.php/?lang=hu" target="_blank" class="text-gray-500 hover:text-blue-500"><i data-lucide="facebook" class="w-7 h-7"></i></a>
+                </div>
+            </div>
+            
+            <!-- Xəritə -->
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+                <iframe 
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3039.635811770068!2d49.8306078153966!3d40.3727027793704!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x40307d4c815c363b%3A0x8e1b6f1e6b8a13c3!2sIstiglaliyyat%2023%2C%20Baku%2C%20Azerbaijan!5e0!3m2!1sen!2s!4v1678886450123!5m2!1sen!2s" 
+                    width="100%" 
+                    height="400" 
+                    style="border:0;" 
+                    allowfullscreen="" 
+                    loading="lazy" 
+                    referrerpolicy="no-referrer-when-downgrade"
+                    class="rounded-lg">
+                </iframe>
+            </div>
+        </div>
+    </template>
+
+    <!-- Admin Panel Şablonu -->
+    <template id="template-admin">
+        <h1 class="text-3xl font-bold mb-6" data-lang-key="adminPanel">Admin Panel</h1>
+        
+        <div class="flex border-b dark:border-gray-700 mb-6">
+            <button class="admin-tab-button py-2 px-4 border-b-2 border-blue-600" data-tab="news" data-lang-key="newsManagement">Xəbər İdarəetməsi</button>
+            <button class="admin-tab-button py-2 px-4 text-gray-500 dark:text-gray-400" data-tab="ads" data-lang-key="adsManagement">Reklam İdarəetməsi</button>
+        </div>
+
+        <!-- Xəbər İdarəetmə Paneli -->
+        <div id="admin-tab-news" class="admin-tab-content space-y-6">
+            <button onclick="toggleForm('addNewsForm', 'addNewsButton')" id="addNewsButton" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2">
+                <i data-lucide="plus" class="w-5 h-5"></i> <span data-lang-key="addNews">Yeni Xəbər Əlavə Et</span>
+            </button>
+            
+            <!-- Yeni Xəbər Forması (Gizli) -->
+            <form id="addNewsForm" class="hidden bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4" onsubmit="addNews(event)">
+                <h3 class="text-xl font-semibold" data-lang-key="addNews">Yeni Xəbər</h3>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="title">Başlıq</label>
+                    <input type="text" id="newsTitle" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="content">Məzmun</label>
+                    <textarea id="newsContent" rows="5" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="category">Kateqoriya</label>
+                    <select id="newsCategory" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                        <option value="law" data-lang-key="cat_law">Hüquq</option>
+                        <option value="politics" data-lang-key="cat_politics">Siyasət</option>
+                        <option value="economy" data-lang-key="cat_economy">İqtisadiyyat</option>
+                        <option value="society" data-lang-key="cat_society">Cəmiyyət</option>
+                        <option value="world" data-lang-key="cat_world">Dünya</option>
+                        <option value="culture" data-lang-key="cat_culture">Mədəniyyət</option>
+                        <option value="sport" data-lang-key="cat_sport">İdman</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="photoUpload">Foto Yüklə</label>
+                    <input type="file" id="newsPhoto" accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-blue-300 dark:hover:file:bg-gray-600">
+                    <img id="newsPhotoPreview" class="hidden mt-2 w-32 h-32 object-cover rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="videoUpload">Video Yüklə</label>
+                    <input type="file" id="newsVideo" accept="video/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-blue-300 dark:hover:file:bg-gray-600">
+                    <video id="newsVideoPreview" class="hidden mt-2 w-full max-w-sm rounded-lg" controls></video>
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700" data-lang-key="save">Yadda Saxla</button>
+                    <button type="button" onclick="toggleForm('addNewsForm', 'addNewsButton')" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 dark:bg-gray-600 dark:text-gray-200" data-lang-key="cancel">Ləğv et</button>
+                </div>
+            </form>
+            
+            <!-- Xəbər Cədvəli -->
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
+                <h3 class="text-xl font-semibold mb-4" data-lang-key="newsList">Xəbər Siyahısı</h3>
+                <table class="w-full min-w-max">
+                    <thead class="border-b dark:border-gray-700">
+                        <tr>
+                            <th class="text-left p-2" data-lang-key="title">Başlıq</th>
+                            <th class="text-left p-2" data-lang-key="category">Kateqoriya</th>
+                            <th class="text-left p-2" data-lang-key="actions">Əməliyyatlar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminNewsList">
+                        <!-- Cədvəl məzmunu JS ilə doldurulacaq -->
+                    </tbody>
+                </table>
+                <p id="adminNoNews" class="text-gray-500 dark:text-gray-400 p-2" data-lang-key="noNewsAdded"></p>
+            </div>
+        </div>
+        
+        <!-- Reklam İdarəetmə Paneli (Gizli) -->
+        <div id="admin-tab-ads" class="admin-tab-content space-y-6 hidden">
+            <button onclick="toggleForm('addAdForm', 'addAdButton')" id="addAdButton" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2">
+                <i data-lucide="plus" class="w-5 h-5"></i> <span data-lang-key="addAd">Yeni Reklam Əlavə Et</span>
+            </button>
+            
+            <!-- Yeni Reklam Forması (Gizli) -->
+            <form id="addAdForm" class="hidden bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4" onsubmit="addAd(event)">
+                <h3 class="text-xl font-semibold" data-lang-key="addAd">Yeni Reklam</h3>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="title">Başlıq (daxili)</label>
+                    <input type="text" id="adTitle" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="link">Keçid (Link)</label>
+                    <input type="url" id="adLink" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600" placeholder="https://example.com" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-lang-key="photoUpload">Foto Yüklə</label>
+                    <input type="file" id="adPhoto" accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-blue-300 dark:hover:file:bg-gray-600" required>
+                    <img id="adPhotoPreview" class="hidden mt-2 w-full object-cover rounded-lg">
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700" data-lang-key="save">Yadda Saxla</button>
+                    <button type="button" onclick="toggleForm('addAdForm', 'addAdButton')" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-400 dark:bg-gray-600 dark:text-gray-200" data-lang-key="cancel">Ləğv et</button>
+                </div>
+            </form>
+            
+            <!-- Reklam Cədvəli -->
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
+                <h3 class="text-xl font-semibold mb-4" data-lang-key="adsList">Reklam Siyahısı</h3>
+                <table class="w-full min-w-max">
+                    <thead class="border-b dark:border-gray-700">
+                        <tr>
+                            <th class="text-left p-2" data-lang-key="title">Başlıq</th>
+                            <th class="text-left p-2" data-lang-key="image">Şəkil</th>
+                            <th class="text-left p-2" data-lang-key="actions">Əməliyyatlar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminAdList">
+                        <!-- Cədvəl məzmunu JS ilə doldurulacaq -->
+                    </tbody>
+                </table>
+                <p id="adminNoAds" class="text-gray-500 dark:text-gray-400 p-2" data-lang-key="noAdsAdded"></p>
+            </div>
+        </div>
+    </template>
+
+    <!-- ===== ƏSAS SCRIPT ===== -->
+    <script>
+        // === DÖVLƏT (STATE) ===
+        const state = {
+            currentPage: 'home',
+            currentCategory: 'all', // 'all', 'law', 'politics', etc.
+            isLoggedIn: false,
+            userRole: null, // 'user' və ya 'admin'
+            currentUser: null,
+            news: [], // { id, title, content, category, photoUrl, videoUrl }
+            ads: [], // { id, title, link, photoUrl }
+            language: 'az',
+            darkMode: false
+        };
+
+        // Admin məlumatları
+        const ADMIN_EMAIL = 'valeh.rufullayev71@gmail.com';
+        const ADMIN_PASS = 'AZERBAYCAN2025';
+
+        // === LOKALİZASİYA (i18n) ===
+        const translations = {
+            az: {
+                home: 'Ana Səhifə',
+                categories: 'Kateqoriyalar',
+                about: 'Haqqında',
+                contact: 'Əlaqə',
+                adminPanel: 'Admin Panel',
+                login: 'Giriş',
+                register: 'Qeydiyyat',
+                logout: 'Çıxış',
+                loginAs: 'Kim kimi daxil olursunuz?',
+                user: 'İstifadəçi',
+                admin: 'Admin',
+                email: 'E-poçt',
+                password: 'Şifrə',
+                passwordConfirm: 'Şifrəni təsdiqlə',
+                noAccount: 'Hesabınız yoxdur?',
+                haveAccount: 'Artıq hesabınız var?',
+                loginError: 'E-poçt, şifrə və ya rol yanlışdır.',
+                registerError: 'Şifrələr uyğun gəlmir.',
+                registerSuccess: 'Qeydiyyat uğurludur! Zəhmət olmasa daxil olun.',
+                cat_law: 'Hüquq',
+                cat_politics: 'Siyasət',
+                cat_economy: 'İqtisadiyyat',
+                cat_society: 'Cəmiyyət',
+                cat_world: 'Dünya',
+                cat_culture: 'Mədəniyyət',
+                cat_sport: 'İdman',
+                noNews: 'Bu kateqoriyada hələ heç bir xəbər yoxdur.',
+                ads: 'Reklam',
+                noAds: 'Reklam tapılmadı.',
+                pages: 'Səhifələr',
+                footerDesc: 'Azərbaycanın hüquq və qanunvericilik sahəsində ixtisaslaşmış xəbər portalı.',
+                address: 'Azərbaycan, Bakı, Səbail rayon, küçə İstiqlal 23',
+                about_p1: '"HüquqInfo.az" – Azərbaycanın hüquq mühitində baş verən ən son yenilikləri, qanunvericilikdəki dəyişiklikləri və məhkəmə-hüquq islahatlarını peşəkar və qərəzsiz şəkildə ictimaiyyətə çatdırmaq məqsədi daşıyan müstəqil informasiya resursudur.',
+                about_p2: 'Missiyamız hüquqi maarifləndirməni artırmaq, vətəndaşların hüquqi biliklərini dərinləşdirmək və cəmiyyətdə qanunun aliliyinin təmin olunmasına öz töhfəmizi verməkdir. Portalımız həm peşəkar hüquqşünaslar, həm də hüquqla maraqlanan geniş oxucu kütləsi üçün etibarlı məlumat mənbəyidir.',
+                about_p3: 'Redaksiya heyətimiz qanunvericilik, siyasət, iqtisadiyyat və cəmiyyət həyatının digər sahələrində baş verən hadisələri hüquqi prizmadan təhlil edir. Biz eksklüziv müsahibələr, analitik məqalələr və ekspert rəyləri ilə oxucularımıza hadisələrin dərin təfərrüatlarını təqdim edirik.',
+                about_p4: 'Redaksiyamızın əsas prinsipi dəqiqlik, obyektivlik və qərəzsizlikdir. Baş redaktor Valeh Rüfullayevin rəhbərliyi altında komandamız Azərbaycanın informasiya məkanında etibarlı söz sahibi olmağa çalışır.',
+                contactInfo: 'Əlaqə Məlumatları',
+                editor: 'Baş redaktor:',
+                socialMedia: 'Bizi izləyin',
+                newsManagement: 'Xəbər İdarəetməsi',
+                adsManagement: 'Reklam İdarəetməsi',
+                addNews: 'Yeni Xəbər Əlavə Et',
+                title: 'Başlıq',
+                content: 'Məzmun',
+                category: 'Kateqoriya',
+                photoUpload: 'Foto Yüklə',
+                videoUpload: 'Video Yüklə',
+                save: 'Yadda Saxla',
+                cancel: 'Ləğv et',
+                newsList: 'Xəbər Siyahısı',
+                actions: 'Əməliyyatlar',
+                edit: 'Düzəlt',
+                delete: 'Sil',
+                noNewsAdded: 'Hələ heç bir xəbər əlavə edilməyib.',
+                addAd: 'Yeni Reklam Əlavə Et',
+                link: 'Keçid (Link)',
+                adsList: 'Reklam Siyahısı',
+                image: 'Şəkil',
+                noAdsAdded: 'Hələ heç bir reklam əlavə edilməyib.',
+                readMore: 'Daha çox oxu',
+            },
+            en: {
+                home: 'Home',
+                categories: 'Categories',
+                about: 'About',
+                contact: 'Contact',
+                adminPanel: 'Admin Panel',
+                login: 'Login',
+                register: 'Register',
+                logout: 'Logout',
+                loginAs: 'Login as:',
+                user: 'User',
+                admin: 'Admin',
+                email: 'E-mail',
+                password: 'Password',
+                passwordConfirm: 'Confirm Password',
+                noAccount: "Don't have an account?",
+                haveAccount: 'Already have an account?',
+                loginError: 'Incorrect e-mail, password or role.',
+                registerError: 'Passwords do not match.',
+                registerSuccess: 'Registration successful! Please log in.',
+                cat_law: 'Law',
+                cat_politics: 'Politics',
+                cat_economy: 'Economy',
+                cat_society: 'Society',
+                cat_world: 'World',
+                cat_culture: 'Culture',
+                cat_sport: 'Sport',
+                noNews: 'No news in this category yet.',
+                ads: 'Advertisement',
+                noAds: 'No advertisements found.',
+                pages: 'Pages',
+                footerDesc: 'Specialized news portal for law and legislation of Azerbaijan.',
+                address: 'Azerbaijan, Baku, Sabail district, Istiqlal street 23',
+                about_p1: '[About P1 - English translation...]',
+                about_p2: '[About P2 - English translation...]',
+                about_p3: '[About P3 - English translation...]',
+                about_p4: '[About P4 - English translation...]',
+                contactInfo: 'Contact Information',
+                editor: 'Editor-in-chief:',
+                socialMedia: 'Follow us',
+                newsManagement: 'News Management',
+                adsManagement: 'Ads Management',
+                addNews: 'Add New News',
+                title: 'Title',
+                content: 'Content',
+                category: 'Category',
+                photoUpload: 'Upload Photo',
+                videoUpload: 'Upload Video',
+                save: 'Save',
+                cancel: 'Cancel',
+                newsList: 'News List',
+                actions: 'Actions',
+                edit: 'Edit',
+                delete: 'Delete',
+                noNewsAdded: 'No news added yet.',
+                addAd: 'Add New Ad',
+                link: 'Link',
+                adsList: 'Ads List',
+                image: 'Image',
+                noAdsAdded: 'No ads added yet.',
+                readMore: 'Read more',
+            },
+            ru: {
+                home: 'Главная',
+                categories: 'Категории',
+                about: 'О нас',
+                contact: 'Контакты',
+                adminPanel: 'Админ-панель',
+                login: 'Вход',
+                register: 'Регистрация',
+                logout: 'Выход',
+                loginAs: 'Войти как:',
+                user: 'Пользователь',
+                admin: 'Админ',
+                email: 'Э-почта',
+                password: 'Пароль',
+                passwordConfirm: 'Подтвердите пароль',
+                noAccount: 'Нет аккаунта?',
+                haveAccount: 'Уже есть аккаунт?',
+                loginError: 'Неверная э-почта, пароль или роль.',
+                registerError: 'Пароли не совпадают.',
+                registerSuccess: 'Регистрация прошла успешно! Пожалуйста, войдите.',
+                cat_law: 'Право',
+                cat_politics: 'Политика',
+                cat_economy: 'Экономика',
+                cat_society: 'Общество',
+                cat_world: 'Мир',
+                cat_culture: 'Культура',
+                cat_sport: 'Спорт',
+                noNews: 'В этой категории пока нет новостей.',
+                ads: 'Реклама',
+                noAds: 'Реклама не найдена.',
+                pages: 'Страницы',
+                footerDesc: 'Специализированный новостной портал Азербайджана в области права и законодательства.',
+                address: 'Азербайджан, Баку, Сабаильский район, улица Истиглал 23',
+                about_p1: '[О нас P1 - Русский перевод...]',
+                about_p2: '[О нас P2 - Русский перевод...]',
+                about_p3: '[О нас P3 - Русский перевод...]',
+                about_p4: '[О нас P4 - Русский перевод...]',
+                contactInfo: 'Контактная информация',
+                editor: 'Главный редактор:',
+                socialMedia: 'Следите за нами',
+                newsManagement: 'Управление новостями',
+                adsManagement: 'Управление рекламой',
+                addNews: 'Добавить новость',
+                title: 'Заголовок',
+                content: 'Содержание',
+                category: 'Категория',
+                photoUpload: 'Загрузить фото',
+                videoUpload: 'Загрузить видео',
+                save: 'Сохранить',
+                cancel: 'Отмена',
+                newsList: 'Список новостей',
+                actions: 'Действия',
+                delete: 'Удалить',
+                noNewsAdded: 'Новостей пока не добавлено.',
+                addAd: 'Добавить рекламу',
+                link: 'Ссылка',
+                adsList: 'Список рекламы',
+                image: 'Изображение',
+                noAdsAdded: 'Рекламы пока не добавлено.',
+                readMore: 'Читать далее',
+            }
+        };
+
+        // === DOM ELEMENTLƏRİ ===
+        const appContainer = document.getElementById('app-container');
+        const loginModal = document.getElementById('loginModal');
+        const registerModal = document.getElementById('registerModal');
+        const authContainer = document.getElementById('authContainer');
+        const userContainer = document.getElementById('userContainer');
+        const userEmail = document.getElementById('userEmail');
+        const adminNavlink = document.getElementById('adminNavlink');
+        const adminMobileNavlink = document.getElementById('adminMobileNavlink');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const mobileMenuButton = document.getElementById('mobileMenuButton');
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const languageSelector = document.getElementById('languageSelector');
+        const clockElement = document.getElementById('clock');
+        const yearElement = document.getElementById('currentYear');
+        
+        // === SƏHİFƏ RENDER FUNKSİYALARI ===
+        
+        // Şablonu klonlama funksiyası
+        function cloneTemplate(id) {
+            const template = document.getElementById(id);
+            if (!template) {
+                console.error('Template not found:', id);
+                return document.createElement('div');
+            }
+            return template.content.cloneNode(true);
+        }
+        
+        // Ana Səhifəni render et
+        function renderHome() {
+            appContainer.innerHTML = '';
+            const content = cloneTemplate('template-home');
+
+            // Kateqoriya filtrasiyasını tətbiq et
+            const mainContainer = content.querySelector('.main-content-area');
+            const sidebar = content.querySelector('aside');
+            const allCategorySections = content.querySelectorAll('.category-section');
+            
+            if (state.currentCategory === 'all') {
+                // Bütün kateqoriyaları və yan paneli göstər
+                allCategorySections.forEach(section => section.classList.remove('hidden'));
+                sidebar.classList.remove('hidden');
+                mainContainer.classList.add('lg:col-span-2');
+                mainContainer.classList.remove('lg:col-span-3');
+            } else {
+                // Yalnız seçilmiş kateqoriyanı göstər, yan paneli gizlət
+                sidebar.classList.add('hidden');
+                mainContainer.classList.remove('lg:col-span-2');
+                mainContainer.classList.add('lg:col-span-3');
+                
+                allCategorySections.forEach(section => {
+                    if (section.dataset.category === state.currentCategory) {
+                        section.classList.remove('hidden');
+                    } else {
+                        section.classList.add('hidden');
+                    }
+                });
+            }
+            
+            appContainer.appendChild(content);
+
+            // Xəbərləri və Reklamları render et
+            renderNewsToHome();
+            renderAdsToSidebar();
+            
+            // Tərcüməni tətbiq et
+            updateLanguageUI(state.language);
+            // İkonları yenilə
+            lucide.createIcons();
+        }
+        
+        // Haqqında səhifəsini render et
+        function renderAbout() {
+            appContainer.innerHTML = '';
+            appContainer.appendChild(cloneTemplate('template-about'));
+            updateLanguageUI(state.language);
+            lucide.createIcons();
+        }
+
+        // Əlaqə səhifəsini render et
+        function renderContact() {
+            appContainer.innerHTML = '';
+            appContainer.appendChild(cloneTemplate('template-contact'));
+            updateLanguageUI(state.language);
+            lucide.createIcons();
+        }
+        
+        // Admin Panelini render et
+        function renderAdminPanel() {
+            if (state.userRole !== 'admin') {
+                navigateTo('home', { category: 'all' });
+                return;
+            }
+            appContainer.innerHTML = '';
+            appContainer.appendChild(cloneTemplate('template-admin'));
+            
+            // Admin Panel UI-nı yenilə
+            renderAdminNewsList();
+            renderAdminAdsList();
+            
+            // Tab kliklərini əlavə et
+            document.querySelectorAll('.admin-tab-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    const tab = button.dataset.tab;
+                    // Bütün tabları və düymələri sıfırla
+                    document.querySelectorAll('.admin-tab-content').forEach(content => content.classList.add('hidden'));
+                    document.querySelectorAll('.admin-tab-button').forEach(btn => {
+                        btn.classList.remove('border-blue-600');
+                        btn.classList.add('text-gray-500', 'dark:text-gray-400');
+                    });
+                    // Aktiv tabı göstər
+                    document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+                    button.classList.add('border-blue-600');
+                    button.classList.remove('text-gray-500', 'dark:text-gray-400');
+                });
+            });
+            
+            // Fayl önizləmə (preview)
+            setupFilePreview('newsPhoto', 'newsPhotoPreview');
+            setupFilePreview('newsVideo', 'newsVideoPreview');
+            setupFilePreview('adPhoto', 'adPhotoPreview');
+            
+            updateLanguageUI(state.language);
+            lucide.createIcons();
+        }
+        
+        // === NAVİQASİYA ===
+        function navigateTo(page, params = {}) {
+            state.currentPage = page;
+            state.currentCategory = params.category || (page === 'home' ? 'all' : state.currentCategory);
+            
+            // Bütün nav linklərindən 'active' statusunu sil
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('font-bold', 'text-blue-600', 'dark:text-blue-400');
+                link.classList.add('text-gray-700', 'dark:text-gray-300');
+            });
+            
+            // Aktiv linki təyin et
+            let activeLinkQuery;
+            if (page === 'home') {
+                activeLinkQuery = `.nav-link[data-page="home"][data-category="${state.currentCategory}"]`;
+            } else {
+                activeLinkQuery = `.nav-link[data-page="${page}"]`;
+            }
+            
+            document.querySelectorAll(activeLinkQuery).forEach(link => {
+                link.classList.add('font-bold', 'text-blue-600', 'dark:text-blue-400');
+                link.classList.remove('text-gray-700', 'dark:text-gray-300');
+            });
+
+            // Mobil menyunu bağla
+            mobileMenu.classList.add('hidden');
+            
+            // Səhifəni render et
+            switch (page) {
+                case 'home':
+                    renderHome();
+                    break;
+                case 'about':
+                    renderAbout();
+                    break;
+                case 'contact':
+                    renderContact();
+                    break;
+                case 'admin':
+                    renderAdminPanel();
+                    break;
+                default:
+                    renderHome();
+            }
+        }
+
+        // === AUTENTİFİKASİYA ===
+        
+        function toggleModal(modalId, show = true) {
+            const modal = document.getElementById(modalId);
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+            // İkonları yenilə
+            lucide.createIcons();
+        }
+        
+        function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const role = document.querySelector('input[name="loginRole"]:checked').value;
+            const errorElement = document.getElementById('loginError');
+            
+            if (role === 'admin' && email === ADMIN_EMAIL && password === ADMIN_PASS) {
+                // Admin girişi uğurlu
+                state.isLoggedIn = true;
+                state.userRole = 'admin';
+                state.currentUser = { email };
+                updateAuthUI();
+                toggleModal('loginModal', false);
+                navigateTo('admin');
+                errorElement.classList.add('hidden');
+            } else if (role === 'user' && email && password) {
+                // (Simulyasiya) İstifadəçi girişi uğurlu
+                state.isLoggedIn = true;
+                state.userRole = 'user';
+                state.currentUser = { email };
+                updateAuthUI();
+                toggleModal('loginModal', false);
+                navigateTo('home', { category: 'all' });
+                errorElement.classList.add('hidden');
+            } else {
+                // Giriş uğursuz
+                errorElement.textContent = translations[state.language].loginError;
+                errorElement.classList.remove('hidden');
+            }
+        }
+        
+        function handleRegister(event) {
+            event.preventDefault();
+            // (Simulyasiya) Qeydiyyat həmişə uğurludur, əgər şifrələr uyğundursa
+            const pass = document.getElementById('registerPassword').value;
+            const passConfirm = document.getElementById('registerPasswordConfirm').value;
+            const errorElement = document.getElementById('registerError');
+            
+            if (pass !== passConfirm) {
+                errorElement.textContent = translations[state.language].registerError;
+                errorElement.classList.remove('hidden');
+            } else {
+                errorElement.classList.add('hidden');
+                alert(translations[state.language].registerSuccess);
+                toggleModal('registerModal', false);
+                toggleModal('loginModal', true);
+            }
+        }
+        
+        function handleLogout() {
+            state.isLoggedIn = false;
+            state.userRole = null;
+            state.currentUser = null;
+            updateAuthUI();
+            navigateTo('home', { category: 'all' });
+        }
+        
+        function updateAuthUI() {
+            if (state.isLoggedIn) {
+                authContainer.classList.add('hidden');
+                userContainer.classList.remove('hidden');
+                userContainer.classList.add('flex');
+                userEmail.textContent = state.currentUser.email.split('@')[0];
+            } else {
+                authContainer.classList.remove('hidden');
+                userContainer.classList.add('hidden');
+                userContainer.classList.remove('flex');
+                userEmail.textContent = '';
+            }
+            
+            if (state.userRole === 'admin') {
+                adminNavlink.classList.remove('hidden');
+                adminMobileNavlink.classList.remove('hidden');
+            } else {
+                adminNavlink.classList.add('hidden');
+                adminMobileNavlink.classList.add('hidden');
+            }
+        }
+        
+        // === ADMIN PANEL FUNKSİYALARI ===
+        
+        function toggleForm(formId, buttonId) {
+            document.getElementById(formId).classList.toggle('hidden');
+            document.getElementById(buttonId).classList.toggle('hidden');
+            // Formu sıfırla (əgər bağlanırsa)
+            if (document.getElementById(formId).classList.contains('hidden')) {
+                document.getElementById(formId).reset();
+                // Önizləmələri gizlət
+                document.querySelectorAll('.file-preview').forEach(p => p.classList.add('hidden'));
+            }
+        }
+        
+        // Fayl önizləmə
+        function setupFilePreview(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            
+            if (!input) return; // Tab dəyişəndə elementlər olmaya bilər
+            
+            preview.classList.add('file-preview'); // Sıfırlamaq üçün
+            
+            input.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        preview.src = e.target.result;
+                        preview.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    preview.classList.add('hidden');
+                }
+            });
+        }
+        
+        // Yeni Xəbər Əlavə Etmə
+        function addNews(event) {
+            event.preventDefault();
+            const title = document.getElementById('newsTitle').value;
+            const content = document.getElementById('newsContent').value;
+            const category = document.getElementById('newsCategory').value;
+            const photoFile = document.getElementById('newsPhoto').files[0];
+            const videoFile = document.getElementById('newsVideo').files[0];
+            
+            // Fayl URL-lərini simulyasiya et (əslində yüklənmir)
+            const photoUrl = photoFile ? URL.createObjectURL(photoFile) : null;
+            const videoUrl = videoFile ? URL.createObjectURL(videoFile) : null;
+            
+            const newNews = {
+                id: Date.now(),
+                title,
+                content,
+                category,
+                photoUrl,
+                videoUrl
+            };
+            
+            state.news.push(newNews);
+            renderAdminNewsList();
+            
+            // Formu sıfırla və gizlət
+            document.getElementById('addNewsForm').reset();
+            document.getElementById('newsPhotoPreview').classList.add('hidden');
+            document.getElementById('newsVideoPreview').classList.add('hidden');
+            toggleForm('addNewsForm', 'addNewsButton');
+        }
+        
+        // Xəbəri Sil
+        function deleteNews(id) {
+            if (confirm('Bu xəbəri silmək istədiyinizə əminsinizmi?')) {
+                state.news = state.news.filter(news => news.id !== id);
+                renderAdminNewsList();
+            }
+        }
+        
+        // Admin Xəbər Siyahısını Yenilə
+        function renderAdminNewsList() {
+            const listContainer = document.getElementById('adminNewsList');
+            const noNewsElement = document.getElementById('adminNoNews');
+            if (!listContainer) return;
+            
+            listContainer.innerHTML = '';
+            
+            if (state.news.length === 0) {
+                noNewsElement.classList.remove('hidden');
+                return;
+            }
+            
+            noNewsElement.classList.add('hidden');
+            
+            state.news.forEach(news => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b dark:border-gray-700';
+                tr.innerHTML = `
+                    <td class="p-2">${news.title}</td>
+                    <td class="p-2 capitalize" data-lang-key="cat_${news.category}">${translations[state.language][`cat_${news.category}`] || news.category}</td>
+                    <td class="p-2 flex gap-2">
+                        <button class="text-red-500 hover:text-red-700" onclick="deleteNews(${news.id})">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </td>
+                `;
+                listContainer.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // Yeni Reklam Əlavə Etmə
+        function addAd(event) {
+            event.preventDefault();
+            const title = document.getElementById('adTitle').value;
+            const link = document.getElementById('adLink').value;
+            const photoFile = document.getElementById('adPhoto').files[0];
+            
+            const photoUrl = photoFile ? URL.createObjectURL(photoFile) : null;
+            
+            if (!photoUrl) return; // Reklam üçün şəkil mütləqdir
+
+            const newAd = {
+                id: Date.now(),
+                title,
+                link,
+                photoUrl
+            };
+            
+            state.ads.push(newAd);
+            renderAdminAdsList();
+            
+            // Formu sıfırla və gizlət
+            document.getElementById('addAdForm').reset();
+            document.getElementById('adPhotoPreview').classList.add('hidden');
+            toggleForm('addAdForm', 'addAdButton');
+        }
+        
+        // Reklamı Sil
+        function deleteAd(id) {
+            if (confirm('Bu reklamı silmək istədiyinizə əminsinizmi?')) {
+                state.ads = state.ads.filter(ad => ad.id !== id);
+                renderAdminAdsList();
+            }
+        }
+        
+        // Admin Reklam Siyahısını Yenilə
+        function renderAdminAdsList() {
+            const listContainer = document.getElementById('adminAdList');
+            const noAdsElement = document.getElementById('adminNoAds');
+            if (!listContainer) return;
+
+            listContainer.innerHTML = '';
+
+            if (state.ads.length === 0) {
+                noAdsElement.classList.remove('hidden');
+                return;
+            }
+            
+            noAdsElement.classList.add('hidden');
+            
+            state.ads.forEach(ad => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b dark:border-gray-700';
+                tr.innerHTML = `
+                    <td class="p-2">${ad.title}</td>
+                    <td class="p-2">
+                        <img src="${ad.photoUrl}" alt="${ad.title}" class="w-20 h-10 object-cover rounded">
+                    </td>
+                    <td class="p-2 flex gap-2">
+                        <button class="text-red-500 hover:text-red-700" onclick="deleteAd(${ad.id})">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </td>
+                `;
+                listContainer.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // === ANA SƏHİFƏ MƏZMUNU ===
+        
+        // Xəbərləri ana səhifədə göstər
+        function renderNewsToHome() {
+            // Bütün kateqoriyaları yoxla (hətta gizli olanları da)
+            const categories = ['law', 'politics', 'economy', 'society', 'world', 'culture', 'sport'];
+            
+            categories.forEach(category => {
+                const container = document.getElementById(`news-container-${category}`);
+                const noNewsEl = document.getElementById(`no-news-${category}`);
+                if (!container || !noNewsEl) return;
+                
+                container.innerHTML = '';
+                const categoryNews = state.news.filter(n => n.category === category);
+                
+                if (categoryNews.length === 0) {
+                    noNewsEl.classList.remove('hidden');
+                    noNewsEl.textContent = translations[state.language].noNews;
+                    return;
+                }
+                
+                noNewsEl.classList.add('hidden');
+                
+                categoryNews.forEach(news => {
+                    const newsCard = document.createElement('div');
+                    newsCard.className = 'bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden';
+                    
+                    let media = '';
+                    if (news.photoUrl) {
+                        media = `<img src="${news.photoUrl}" alt="${news.title}" class="w-full h-48 object-cover">`;
+                    } else if (news.videoUrl) {
+                        media = `<video src="${news.videoUrl}" class="w-full h-48 object-cover" controls></video>`;
+                    } else {
+                        // Placeholder (əgər şəkil/video yoxdursa)
+                        media = `<div class="w-full h-48 bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500">
+                                    <i data-lucide="image-off" class="w-16 h-16"></i>
+                                 </div>`;
+                    }
+                    
+                    newsCard.innerHTML = `
+                        ${media}
+                        <div class="p-4">
+                            <h3 class="text-lg font-semibold mb-2">${news.title}</h3>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">${news.content.substring(0, 100)}...</p>
+                            <a href="#" class="text-blue-600 dark:text-blue-400 hover:underline" data-lang-key="readMore">${translations[state.language].readMore}</a>
+                        </div>
+                    `;
+                    container.appendChild(newsCard);
+                });
+            });
+        }
+        
+        // Reklamları yan paneldə göstər
+        function renderAdsToSidebar() {
+            const container = document.getElementById('ads-container');
+            const noAdsEl = document.getElementById('no-ads');
+            if (!container || !noAdsEl) return;
+            
+            container.innerHTML = '';
+            
+            if (state.ads.length === 0) {
+                noAdsEl.classList.remove('hidden');
+                noAdsEl.textContent = translations[state.language].noAds;
+                return;
+            }
+            
+            noAdsEl.classList.add('hidden');
+            
+            state.ads.forEach(ad => {
+                const adLink = document.createElement('a');
+                adLink.href = ad.link;
+                adLink.target = '_blank';
+                adLink.innerHTML = `
+                    <img src="${ad.photoUrl}" alt="${ad.title}" class="w-full rounded-lg object-cover">
+                `;
+                container.appendChild(adLink);
+            });
+        }
+        
+        // === KÖMƏKÇİ FUNKSİYALAR ===
+        
+        // Qaranlıq Mod
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            if (state.darkMode) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('darkMode', 'true');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('darkMode', 'false');
+            }
+        }
+        
+        // Dili dəyiş
+        function updateLanguageUI(lang) {
+            if (!translations[lang]) return;
+            state.language = lang;
+            
+            // Bütün tərcümə ediləcək elementləri tap
+            document.querySelectorAll('[data-lang-key]').forEach(element => {
+                const key = element.dataset.langKey;
+                if (translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+            
+            // HTML lang atributunu yenilə
+            document.documentElement.lang = lang;
+        }
+        
+        // Saatı yenilə
+        function updateClock() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            // Dildən asılı formatlama
+            let locale = 'az-AZ';
+            if (state.language === 'en') locale = 'en-US';
+            if (state.language === 'ru') locale = 'ru-RU';
+            
+            clockElement.textContent = now.toLocaleDateString(locale, options);
+        }
+        
+        // === İNİSİALİZASİYA (BAŞLATMA) ===
+        document.addEventListener('DOMContentLoaded', () => {
+            // İkonları ilk dəfə yüklə
+            lucide.createIcons();
+            
+            // İlin avtomatik yenilənməsi
+            yearElement.textContent = new Date().getFullYear();
+            
+            // Saatı başlat
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Yaddaşda saxlanılan qaranlıq modu yoxla
+            if (localStorage.getItem('darkMode') === 'true' || 
+                (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches && !localStorage.getItem('darkMode'))) 
+            {
+                state.darkMode = true;
+                document.documentElement.classList.add('dark');
+            }
+
+            // Yaddaşda saxlanılan dili yoxla
+            const savedLang = localStorage.getItem('language');
+            if (savedLang && translations[savedLang]) {
+                state.language = savedLang;
+                languageSelector.value = savedLang;
+            }
+            
+            // Başlanğıc səhifəsini render et
+            navigateTo('home', { category: 'all' });
+            
+            // Hadisə dinləyiciləri (Event Listeners)
+            
+            // Mobil menu
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            // Qaranlıq Mod
+            darkModeToggle.addEventListener('click', toggleDarkMode);
+            
+            // Dil seçimi
+            languageSelector.addEventListener('change', (e) => {
+                localStorage.setItem('language', e.target.value);
+                updateLanguageUI(e.target.value);
+                // Admin panelindədirsə kateqoriyaları yenidən tərcümə et
+                if (state.currentPage === 'admin') {
+                    renderAdminNewsList();
+                }
+            });
+            
+            // İlkin UI yeniləmələri
+            updateAuthUI();
+            updateLanguageUI(state.language);
+        });
+
+        // Global funksiyaları window obyektinə əlavə et (HTML-dən çağırış üçün)
+        window.navigateTo = navigateTo;
+        window.toggleModal = toggleModal;
+        window.handleLogin = handleLogin;
+        window.handleRegister = handleRegister;
+        window.handleLogout = handleLogout;
+        window.toggleForm = toggleForm;
+        window.addNews = addNews;
+        window.deleteNews = deleteNews;
+        window.addAd = addAd;
+        window.deleteAd = deleteAd;
+    </script>
+</body>
+</html>
+
